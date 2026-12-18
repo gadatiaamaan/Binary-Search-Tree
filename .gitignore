@@ -1,0 +1,6 @@
+*.o
+/bst
+/test_search_tree
+/test_sanitize
+*.dSYM/
+.DS_Store

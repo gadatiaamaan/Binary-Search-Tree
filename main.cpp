@@ -1,98 +1,140 @@
+#include "SearchTree.h"
+
+#include <charconv>
 #include <iostream>
-#include <cstdlib>
+#include <sstream>
+#include <string>
+#include <system_error>
+#include <vector>
 
-using namespace std;
+namespace {
 
-// Define the structure for a node in the BST
-struct node {
-    int value;
-    struct node* left;
-    struct node* right;
-};
+using Tree = SearchTree<long long>;
 
-// Create a new node for the BST
-node* createNewNode(int value) {
-    node* newNode = new node();
-    newNode->value = value;
-    newNode->left = nullptr;
-    newNode->right = nullptr;
-    return newNode;
+const std::vector<long long> kSample = {6, 17, 20, 41, 45, 52, 57, 65, 71, 76, 79, 87, 92, 95, 99};
+
+void showHelp() {
+    std::cout << "  add 5 3 8     add numbers\n"
+              << "  remove 5      remove numbers\n"
+              << "  find 5        check whether a number is in the tree\n"
+              << "  kth 3         show the 3rd smallest number\n"
+              << "  show          draw the tree\n"
+              << "  sample        replace the tree with 15 sample numbers\n"
+              << "  clear         remove everything\n"
+              << "  help          show this list\n"
+              << "  quit          stop\n";
 }
 
-// Function to build a balanced BST from a sorted array
-node* buildBalancedBST(int arr[], int start, int end) {
-    if (start > end) {
-        return nullptr;
-    }
-    int mid = (start + end) / 2;
-    node* root = createNewNode(arr[mid]);
-    root->left = buildBalancedBST(arr, start, mid - 1);
-    root->right = buildBalancedBST(arr, mid + 1, end);
-    return root;
-}
-
-// Function to find the k-th smallest element in the BST
-int kthSmallestElement(node* root, int& k) {
-    if (root == nullptr) {
-        return -1; // Return -1 if tree is empty
-    }
-    int left = kthSmallestElement(root->left, k);
-    if (left != -1) {
-        return left;
-    }
-    k--;
-    if (k == 0) {
-        return root->value;
-    }
-    return kthSmallestElement(root->right, k);
-}
-
-// Function to print the BST in inorder traversal
-void inorderTraversal(node* root) {
-    if (root == nullptr) {
+void showTree(const Tree& tree) {
+    if (tree.size() == 0) {
+        std::cout << "The tree is empty.\n";
         return;
     }
-    inorderTraversal(root->left);
-    cout << root->value << " ";
-    inorderTraversal(root->right);
+    tree.print(std::cout);
+    std::cout << "\nIn order:";
+    for (const long long value : tree.values()) {
+        std::cout << " " << value;
+    }
+    std::cout << "\nNumbers: " << tree.size() << ", levels: " << tree.height() << "\n";
 }
 
-// Function to print the binary tree
-void printBST(node* root, int space = 0, int count = 5) {
-    if (root == nullptr) {
-        return;
+// Reads the rest of the line as whole numbers. Explains the problem and returns
+// nothing if there are none, or if any of them isn't a whole number.
+std::vector<long long> readNumbers(std::istringstream& words) {
+    std::vector<long long> numbers;
+    std::string word;
+    while (words >> word) {
+        long long number = 0;
+        const char* const end = word.data() + word.size();
+        const auto [stop, error] = std::from_chars(word.data(), end, number);
+        if (error == std::errc::result_out_of_range) {
+            std::cout << word << " is too large.\n";
+            return {};
+        }
+        if (error != std::errc() || stop != end) {
+            std::cout << word << " isn't a whole number.\n";
+            return {};
+        }
+        numbers.push_back(number);
     }
-    space += count;
-    printBST(root->right, space);
-    cout << endl;
-    for (int i = count; i < space; i++) {
-        cout << " ";
+    if (numbers.empty()) {
+        std::cout << "Please include a number, such as: add 5\n";
     }
-    cout << root->value << "\n";
-    printBST(root->left, space);
+    return numbers;
 }
+
+void add(Tree& tree, const std::vector<long long>& numbers) {
+    for (const long long number : numbers) {
+        std::cout << (tree.insert(number) ? "Added " : "Already there: ") << number << "\n";
+    }
+}
+
+void remove(Tree& tree, const std::vector<long long>& numbers) {
+    for (const long long number : numbers) {
+        std::cout << (tree.remove(number) ? "Removed " : "Not in the tree: ") << number << "\n";
+    }
+}
+
+void find(const Tree& tree, const std::vector<long long>& numbers) {
+    for (const long long number : numbers) {
+        if (tree.contains(number)) {
+            std::cout << number << " is in the tree, with " << tree.countSmaller(number) << " smaller\n";
+        } else {
+            std::cout << "Not in the tree: " << number << "\n";
+        }
+    }
+}
+
+void showKth(const Tree& tree, const std::vector<long long>& numbers) {
+    for (const long long k : numbers) {
+        if (tree.size() == 0) {
+            std::cout << "The tree is empty.\n";
+        } else if (k < 1 || static_cast<unsigned long long>(k) > tree.size()) {
+            std::cout << "Please choose from 1 to " << tree.size() << ".\n";
+        } else {
+            std::cout << "Number " << k << " from the smallest is " << tree.kthSmallest(static_cast<std::size_t>(k))
+                      << "\n";
+        }
+    }
+}
+
+}  // namespace
 
 int main() {
-    int arr[] = {6, 17, 20, 41, 45, 52, 57, 65, 71, 76, 79, 87, 92, 95, 99};
-    int n = sizeof(arr) / sizeof(arr[0]);
-    node* root = buildBalancedBST(arr, 0, n - 1);
+    std::cout << "Binary search tree\n";
+    showHelp();
 
-    cout << "BST Inorder Traversal: ";
-    inorderTraversal(root);
-    cout << endl;
+    Tree tree;
+    std::string line;
+    while (std::cout << "\n> " << std::flush && std::getline(std::cin, line)) {
+        std::istringstream words(line);
+        std::string command;
+        words >> command;
 
-    cout << "Binary Tree:" << endl;
-    printBST(root);
-
-    int k;
-    cout << "Which smallest element you would like to see: ";
-    cin >> k;
-    int kthSmallest = kthSmallestElement(root, k);
-    if (kthSmallest != -1) {
-        cout << "This value is: " << kthSmallest << endl;
-    } else {
-        cout << "Invalid input or k out of range." << endl;
+        if (command == "quit") {
+            return 0;
+        } else if (command == "add") {
+            add(tree, readNumbers(words));
+        } else if (command == "remove") {
+            remove(tree, readNumbers(words));
+        } else if (command == "find") {
+            find(tree, readNumbers(words));
+        } else if (command == "kth") {
+            showKth(tree, readNumbers(words));
+        } else if (command == "show") {
+            showTree(tree);
+        } else if (command == "sample") {
+            tree = Tree(kSample);
+            showTree(tree);
+        } else if (command == "clear") {
+            tree = Tree();
+            std::cout << "The tree is empty.\n";
+        } else if (command == "help") {
+            showHelp();
+        } else if (!command.empty()) {
+            std::cout << "Unknown command: " << command << ". Enter help to see the list.\n";
+        }
     }
-
+    std::cout << "\n";
     return 0;
 }

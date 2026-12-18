@@ -1,74 +1,82 @@
-## Binary Search Tree Program (C++)
+# Binary Search Tree
 
-### Overview
-Welcome to the Binary Search Tree program! This program allows you to build a balanced binary search tree from a set of integers and find the k-th smallest element in the tree.
+[![CI](https://github.com/gadatiaamaan/Binary-Search-Tree/actions/workflows/ci.yml/badge.svg)](https://github.com/gadatiaamaan/Binary-Search-Tree/actions/workflows/ci.yml)
 
-### Instructions
-To run the program, follow these simple steps:
-1. Clone the repository to your local machine.
-2. Open your terminal and navigate to the project directory.
-3. Type `make run` into the terminal and press Enter to execute the program.
-4. Follow the on-screen instructions to input the array of integers and the value of k.
-5. The program will print the binary search tree in the console and output the k-th smallest element.
+A self-balancing binary search tree (an AVL tree) in C++17, with a small program to explore it. It finds the k-th smallest value without visiting the whole tree, and has no dependencies.
 
-### Cleaning Up
-After running the program, you can clean up any generated files by typing `make clean` into the terminal and pressing Enter.
+**The short version:** the [Overview](docs/OVERVIEW.md) covers what it does and how it's built, in two minutes.
 
-### Program Files
-- `main.cpp`: This file contains the main program code, including functions to build the binary search tree, find the k-th smallest element, and print the binary tree.
-- `Makefile`: This file contains commands to compile and run the program.
-- `README.md`: This file provides instructions on how to run the program.
-
-### Example Usage
-Here's an example of how to run the program:
 ```
-$ make run
-Which smallest element would you like to see: 3
-BST Inorder Traversal: 6 17 20 41 45 52 57 65 71 76 79 87 92 95 99
-Binary Tree:
-          99
+> add 4 2 6 1 3 5 7
+> show
+    ┌── 7
+┌── 6
+│   └── 5
+4
+│   ┌── 3
+└── 2
+    └── 1
 
-     95
+In order: 1 2 3 4 5 6 7
+Numbers: 7, levels: 3
 
-          92
-
-76
-
-               87
-
-          79
-
-               71
-
-     65
-
-          57
-
-               52
-
-6
-
-          45
-
-     41
-
-          20
-
-               17
-
-This value is: 20
-$ make clean
+> kth 3
+Number 3 from the smallest is 3
 ```
 
-### Technologies, Algorithms, and Concepts Used
-This program utilizes the following technologies, algorithms, and concepts:
-- **C++**: The program is written in the C++ programming language.
-- **Binary Search Tree (BST)**: The program implements a binary search tree data structure to efficiently store and organize the input elements.
-- **Balanced BST Construction**: It employs a method to construct a balanced binary search tree from a sorted array, ensuring optimal search and insertion times.
-- **Inorder Traversal**: The program performs an inorder traversal of the BST to display its elements in sorted order.
-- **Recursive Algorithms**: The construction of the BST and the inorder traversal utilize recursive algorithms for efficient implementation.
-- **Pointer Manipulation**: The program effectively utilizes pointers to create and traverse nodes within the binary search tree.
-- **Divide and Conquer Strategy**: The process of building a balanced BST from a sorted array employs a divide and conquer strategy to efficiently partition the array and construct the tree.
+The tree is drawn on its side: the root is on the left, and larger values are above smaller ones.
 
-### Have Fun!
-Enjoy exploring the binary search tree program! If you have any questions or feedback, feel free to reach out.
+## Run it
+
+You need `make` and a C++17 compiler.
+
+```sh
+make run        # build and start the program
+make test       # run the tests
+make sanitize   # run the tests with memory and undefined behavior checks
+make leakcheck  # run the tests under Valgrind (Linux)
+```
+
+Enter `sample` to load a tree, or `help` to see every command.
+
+## Use the tree
+
+`SearchTree.h` is all you need. It works with any type that has the `<` operator.
+
+```cpp
+#include "SearchTree.h"
+
+SearchTree<int> tree({41, 6, 20, 17});
+
+tree.insert(45);
+tree.remove(6);
+tree.contains(20);      // true
+tree.kthSmallest(1);    // 17
+tree.countSmaller(41);  // 2
+```
+
+## How fast it is
+
+| Operation | Steps |
+| --- | --- |
+| Add, remove, or find a value | O(log n) |
+| Find the k-th smallest value | O(log n) |
+| Count the values smaller than another | O(log n) |
+| Build from sorted values | O(n) |
+| Build from unsorted values | O(n log n) |
+| List every value in order | O(n) |
+
+## Design
+
+- **Balancing:** a plain search tree turns into a slow list if values arrive in order. After each change, this one rotates any node whose two sides differ in height by more than one.
+- **K-th smallest:** every node stores how many values are below it. Comparing k with that count shows which side to go to, so the search goes straight down.
+- **Memory:** nodes are owned by `std::unique_ptr`, so they're deleted automatically.
+- **Recursion is safe here:** balancing limits the depth. A tree of a million values has at most 28 levels.
+
+## Files
+
+| File | Contents |
+| --- | --- |
+| `SearchTree.h` | The tree |
+| `main.cpp` | The program for exploring it |
+| `tests/test_search_tree.cpp` | The tests |
